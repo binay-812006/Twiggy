@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection restaurants (ID: R001-R120) -> public catalog, server-seeded & immutable from clients.
+//     Fields: id, name, city, cuisine, description, lat, lng, rating, open_hours, is_open, price_band.
+//   Collection dishes (ID: D0001-D3000) -> public catalog, server-seeded & immutable from clients.
+//     Fields: id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens, price, prep_minutes, rating.
+//   Collection userProfiles (ID: uid) -> ownerId (immutable string), displayName, email, city, address,
+//     lat, lng, diet (veg|jain|eggetarian|nonveg), allergens (list <= 20), budget (number > 0), isEval (bool),
+//     createdAt, updatedAt. Written via backend Admin SDK; direct client writes are disabled to keep
+//     safety profiles consistent with server-side guardrails.
+//   Collection carts (ID: uid) -> server-written active single-restaurant cart per user.
+//     Fields: ownerId, restaurantId, restaurantName, items, subtotal, deliveryFee, taxes, total, etaMinutes, updatedAt.
+//   Collection orderConfirmations (ID: confirmationId) -> server-only preview confirmation tokens (TTL 5m).
+//   Collection orders (ID: orderId) -> server-written orders with lifecycle status.
+//     Fields: orderId, ownerId, restaurantId, restaurantName, items, total, status, deliveryAddress, createdAt, updatedAt.
+//   Collection mcpTokens (ID: tokenHash) -> server-only SHA-256 hashed opaque MCP bearer tokens.
+//   Collection chatMessages (ID: messageId) -> server-written Genie chat history owned by ownerId.
+//   Collection groupCarts (ID: shareCode) -> server-mediated shared group order sessions.
+//   Collection meta (ID: seed) -> server-only catalog seed state metadata.
+//
+// Access Matrix:
+//   /restaurants/{restaurantId} -> get/list: public (read-only menu catalog); create/update/delete: server only.
+//   /dishes/{dishId} -> get/list: public (read-only menu catalog); create/update/delete: server only.
+//   /userProfiles/{uid} -> get: owner only; list/create/update/delete: server only (backend Admin SDK).
+//   /carts/{uid} -> get: owner only; list/create/update/delete: server only (guardrails enforced in code).
+//   /orders/{orderId} -> get/list: owner only (resource.data.ownerId == request.auth.uid); write: server only.
+//   /chatMessages/{messageId} -> get/list: owner only (resource.data.ownerId == request.auth.uid); write: server only.
+//   /orderConfirmations/{confirmationId} -> all: server only.
+//   /mcpTokens/{tokenHash} -> all: server only.
+//   /groupCarts/{code} -> all: server only.
+//   /meta/{docId} -> all: server only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Public read-only restaurant catalog (seeded and maintained exclusively by server Admin SDK)
+    match /restaurants/{restaurantId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // Public read-only dish catalog (seeded and maintained exclusively by server Admin SDK)
+    match /dishes/{dishId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // Private per-user profile: owner may read their own document; mutations go through backend API
+    match /userProfiles/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Private per-user cart: owner may read; all writes go through guarded backend Commerce API / MCP server
+    match /carts/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Private per-user orders: owner may read/list only their own orders; writes are server-only
+    match /orders/{orderId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Private per-user chat messages: owner may read/list only their own history; writes are server-only
+    match /chatMessages/{messageId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Server-only internal collections (never exposed directly to browser clients)
+    match /orderConfirmations/{confirmationId} {
+      allow read, write: if false;
+    }
+
+    match /mcpTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
+    match /groupCarts/{code} {
+      allow read, write: if false;
+    }
+
+    match /meta/{docId} {
+      allow read, write: if false;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

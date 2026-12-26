@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Catalog record for a Twiggy restaurant (R001-R120)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 16, "pattern": "^R[0-9]{3}$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "city": { "type": "string", "maxLength": 40 },
+        "cuisine": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 500 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "rating": { "type": "number" },
+        "open_hours": { "type": "string", "maxLength": 40 },
+        "is_open": { "type": "boolean" },
+        "price_band": { "type": "number" }
+      },
+      "required": ["id", "name", "city", "cuisine", "lat", "lng", "rating", "is_open", "price_band"]
+    },
+    "Dish": {
+      "title": "Dish",
+      "description": "Catalog record for a dish belonging to a restaurant (D0001-D3000)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 16, "pattern": "^D[0-9]{4}$" },
+        "restaurant_id": { "type": "string", "maxLength": 16, "pattern": "^R[0-9]{3}$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "veg_type": { "type": "string", "enum": ["veg", "egg", "nonveg"] },
+        "jain_friendly": { "type": "boolean" },
+        "spice_level": { "type": "number" },
+        "allergens": { "type": "array" },
+        "price": { "type": "number" },
+        "prep_minutes": { "type": "number" },
+        "rating": { "type": "number" }
+      },
+      "required": ["id", "restaurant_id", "name", "veg_type", "jain_friendly", "spice_level", "allergens", "price", "prep_minutes", "rating"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user dietary, allergen, address, and budget profile",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "diet": { "type": "string", "enum": ["veg", "jain", "eggetarian", "nonveg"] },
+        "allergens": { "type": "array" },
+        "budget": { "type": "number" },
+        "isEval": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "city", "diet", "allergens", "budget", "updatedAt"]
+    },
+    "Cart": {
+      "title": "Cart",
+      "description": "Active single-restaurant shopping cart owned by one user (server-written)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 16 },
+        "restaurantName": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "taxes": { "type": "number" },
+        "total": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "items", "subtotal", "total", "updatedAt"]
+    },
+    "OrderConfirmation": {
+      "title": "OrderConfirmation",
+      "description": "Short-lived confirmation token created by preview_order and consumed by place_order (server-only)",
+      "type": "object",
+      "properties": {
+        "confirmationId": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 16 },
+        "cartHash": { "type": "string", "maxLength": 128 },
+        "total": { "type": "number" },
+        "requiresHighValueConfirm": { "type": "boolean" },
+        "deliveryAddress": { "type": "string", "maxLength": 240 },
+        "used": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "expiresAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["confirmationId", "ownerId", "cartHash", "total", "used", "createdAt", "expiresAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Placed order with simulator-driven lifecycle status (server-written)",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 16 },
+        "restaurantName": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "taxes": { "type": "number" },
+        "total": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "deliveryAddress": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"] },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["orderId", "ownerId", "restaurantId", "items", "total", "status", "createdAt"]
+    },
+    "McpToken": {
+      "title": "McpToken",
+      "description": "Hashed opaque bearer token for remote MCP clients and eval runs (server-only)",
+      "type": "object",
+      "properties": {
+        "tokenHash": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 80 },
+        "isEval": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "expiresAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["tokenHash", "ownerId", "createdAt", "expiresAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted Genie conversation message with tool-call trace (server-written)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 4000 },
+        "toolCalls": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "GroupCart": {
+      "title": "GroupCart",
+      "description": "Shared group order session where friends add items via share link (server-written)",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 24 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 80 },
+        "restaurantId": { "type": "string", "maxLength": 16 },
+        "restaurantName": { "type": "string", "maxLength": 120 },
+        "city": { "type": "string", "maxLength": 40 },
+        "items": { "type": "array" },
+        "status": { "type": "string", "enum": ["OPEN", "LOCKED"] },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["code", "ownerId", "restaurantId", "items", "status", "createdAt"]
+    },
+    "MetaSeed": {
+      "title": "MetaSeed",
+      "description": "Catalog seed metadata marker (server-only)",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "restaurantsCount": { "type": "number" },
+        "dishesCount": { "type": "number" },
+        "seededAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["seeded", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/restaurants/{restaurantId}": {
+      "schema": "Restaurant",
+      "description": "Public restaurant catalog seeded from dataset"
+    },
+    "/dishes/{dishId}": {
+      "schema": "Dish",
+      "description": "Public dish catalog seeded from dataset"
+    },
+    "/userProfiles/{uid}": {
+      "schema": "UserProfile",
+      "description": "Private user dietary and delivery profile"
+    },
+    "/carts/{uid}": {
+      "schema": "Cart",
+      "description": "Private active cart per user"
+    },
+    "/orderConfirmations/{confirmationId}": {
+      "schema": "OrderConfirmation",
+      "description": "Server-only preview confirmation tokens"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Private user orders with lifecycle status"
+    },
+    "/mcpTokens/{tokenHash}": {
+      "schema": "McpToken",
+      "description": "Server-only hashed MCP bearer tokens"
+    },
+    "/chatMessages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Private user chat history with Genie"
+    },
+    "/groupCarts/{code}": {
+      "schema": "GroupCart",
+      "description": "Shared group order sessions (server-mediated)"
+    },
+    "/meta/{docId}": {
+      "schema": "MetaSeed",
+      "description": "Server-only seed state metadata"
+    }
+  }
+}
