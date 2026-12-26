@@ -149,6 +149,7 @@ export interface ChatMessage {
   toolCalls?: ToolCallTrace[];
   cartPreview?: OrderPreview | null;
   order?: Order | null;
+  suggestions?: string[];
   createdAt?: string;
 }
 

@@ -29,6 +29,7 @@ import { GroupOrderModal } from './components/GroupOrderModal';
 import type {
   Cart,
   ChatMessage,
+  Diet,
   Dish,
   Order,
   OrderPreview,
@@ -50,6 +51,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('browse');
   const [city, setCity] = useState('Bengaluru');
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [friendMode, setFriendMode] = useState(false);
+  const [savedSelfProfile, setSavedSelfProfile] = useState<{ diet: Diet; allergens: string[] } | null>(null);
   const [memory, setMemory] = useState<PreferenceMemory | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
   const [preview, setPreview] = useState<OrderPreview | null>(null);
@@ -211,10 +214,20 @@ export default function App() {
           attachLiveOrderStream(placed);
           showToast(`Order ${placed.orderId} placed!`);
         },
+        onProfileUpdated: (nextProf) => {
+          const updated = nextProf as UserProfile;
+          setProfile(updated);
+          setCity(updated.city || 'Bengaluru');
+          setPreview(null);
+          setFriendMode(false);
+          setSavedSelfProfile(null);
+          showToast(`Updated profile: ${updated.diet} · ${updated.city}`);
+        },
         onDone: (payload) => {
           const p = payload as {
             id?: string;
             reply: string;
+            suggestions?: string[];
             toolCalls: ToolCallTrace[];
             cartPreview?: OrderPreview | null;
             order?: Order | null;
@@ -227,6 +240,7 @@ export default function App() {
               id: p.id || `ast_${Date.now()}`,
               role: 'assistant',
               content: p.reply,
+              suggestions: p.suggestions || [],
               toolCalls: p.toolCalls || traceAcc,
               cartPreview: p.cartPreview || null,
               order: p.order || null,
@@ -596,12 +610,40 @@ export default function App() {
               memory={memory}
               isSignedIn={Boolean(user)}
               activeOrder={activeOrder}
+              friendMode={friendMode}
+              savedSelfDiet={savedSelfProfile?.diet || null}
               onSend={handleSendChat}
               onResetChat={handleResetChat}
               onConfirmPreview={(p) =>
                 handleSendChat(p.requires_high_value_confirm ? 'yes' : 'yes, confirm')
               }
               onSignInPrompt={handleSignIn}
+              onEnterFriendMode={async (diet) => {
+                if (!profile) return;
+                if (!friendMode) {
+                  setSavedSelfProfile({ diet: profile.diet, allergens: profile.allergens || [] });
+                }
+                const res = await apiFetch<{ profile: UserProfile }>('/api/profile', {
+                  method: 'PUT',
+                  body: JSON.stringify({ diet, allergens: [] }),
+                });
+                setProfile(res.profile);
+                setFriendMode(true);
+                setPreview(null);
+                showToast(`Switched to Friend mode (${diet === 'nonveg' ? 'Non-veg' : diet})`);
+              }}
+              onExitFriendMode={async () => {
+                const restore = savedSelfProfile || { diet: 'veg' as Diet, allergens: [] };
+                const res = await apiFetch<{ profile: UserProfile }>('/api/profile', {
+                  method: 'PUT',
+                  body: JSON.stringify(restore),
+                });
+                setProfile(res.profile);
+                setFriendMode(false);
+                setSavedSelfProfile(null);
+                setPreview(null);
+                showToast(`Back to your personal profile (${restore.diet})`);
+              }}
             />
           )}
           {tab === 'orders' && (

@@ -46,6 +46,7 @@ export async function streamChat(
     onCartUpdated?: (cart: unknown) => void;
     onOrderPreview?: (preview: unknown) => void;
     onOrderPlaced?: (order: unknown) => void;
+    onProfileUpdated?: (profile: unknown) => void;
     onDone?: (payload: unknown) => void;
     onError?: (err: string) => void;
   }
@@ -95,6 +96,7 @@ export async function streamChat(
         else if (event === 'cart_updated') handlers.onCartUpdated?.(parsed);
         else if (event === 'order_preview') handlers.onOrderPreview?.(parsed);
         else if (event === 'order_placed') handlers.onOrderPlaced?.(parsed);
+        else if (event === 'profile_updated') handlers.onProfileUpdated?.(parsed);
         else if (event === 'done') handlers.onDone?.(parsed);
         else if (event === 'error') handlers.onError?.(parsed.message || 'Error');
       } catch {

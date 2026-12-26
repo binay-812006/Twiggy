@@ -20,6 +20,7 @@ import {
 import { CUISINE_LIST, getDishImage } from '../utils/media';
 import type {
   ChatMessage,
+  Diet,
   Order,
   OrderPreview,
   PreferenceMemory,
@@ -36,18 +37,22 @@ interface GenieChatProps {
   memory: PreferenceMemory | null;
   isSignedIn: boolean;
   activeOrder: Order | null;
+  friendMode: boolean;
+  savedSelfDiet?: Diet | null;
   onSend: (text: string) => void;
   onResetChat: () => void;
   onConfirmPreview: (preview: OrderPreview) => void;
   onSignInPrompt: () => void;
+  onEnterFriendMode: (diet: Diet) => void;
+  onExitFriendMode: () => void;
 }
 
 const STARTER_PROMPTS = [
-  'Order something spicy under ₹300 that arrives in 30 mins',
-  'Get me a light Jain lunch',
+  'Going on a date tonight — suggest dinner',
+  'Order something spicy under ₹300 in 30 mins',
   'Kuch accha veg biryani dikhao under 350',
-  'Order 10 paneer biryanis for the office',
-  'Something nice',
+  'Order for my friend who eats non-veg',
+  'Rainy day comfort food ideas',
   'Make it two',
 ];
 
@@ -217,10 +222,14 @@ export const GenieChat: React.FC<GenieChatProps> = ({
   memory,
   isSignedIn,
   activeOrder,
+  friendMode,
+  savedSelfDiet,
   onSend,
   onResetChat,
   onConfirmPreview,
   onSignInPrompt,
+  onEnterFriendMode,
+  onExitFriendMode,
 }) => {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
@@ -295,6 +304,62 @@ export const GenieChat: React.FC<GenieChatProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F5F5F9]">
+      {/* Ordering For Bar (switch effortlessly between your profile and a Friend's diet) */}
+      {isSignedIn && profile && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs sm:px-6 ${
+            friendMode
+              ? 'border-amber-200 bg-amber-50 text-amber-950'
+              : 'border-[#E2E2E7] bg-white text-[#3D4152]'
+          }`}
+        >
+          <div className="flex items-center gap-2 font-bold">
+            <span>
+              {friendMode ? (
+                <>
+                  Ordering for a <span className="text-amber-700">Friend</span> ·{' '}
+                  <span className="capitalize">{profile.diet}</span>
+                </>
+              ) : (
+                <>
+                  Ordering for <span className="text-[#1BA672]">Myself</span> ·{' '}
+                  <span className="capitalize">{profile.diet}</span>
+                  {profile.allergens.length > 0 && (
+                    <span className="font-normal text-[#686B78]">
+                      {' '}
+                      (no {profile.allergens.join(', ')})
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {friendMode ? (
+              <button
+                onClick={onExitFriendMode}
+                className="rounded-full bg-[#02060C] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#1BA672]"
+              >
+                Back to Myself{savedSelfDiet ? ` (${savedSelfDiet})` : ''}
+              </button>
+            ) : (
+              <>
+                <span className="hidden text-[11px] text-[#686B78] sm:inline">Friend?</span>
+                {(['nonveg', 'veg', 'eggetarian'] as Diet[]).map((d) => (
+                  <button
+                    key={d}
+                    onClick={() => onEnterFriendMode(d)}
+                    className="rounded-full border border-[#D4D5D9] bg-white px-2.5 py-0.5 text-[10px] font-bold capitalize text-[#3D4152] transition hover:border-[#FC8019] hover:text-[#FC8019]"
+                  >
+                    {d === 'nonveg' ? 'Non-veg' : d}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Live Swiggy-style Order Tracking Bar pushed into chat */}
       {activeOrder && (
         <div className="border-b border-[#E2E2E7] bg-[#02060C] px-4 py-3 text-white sm:px-6">
@@ -437,6 +502,19 @@ export const GenieChat: React.FC<GenieChatProps> = ({
                           />
                         )}
                       </div>
+                      {msg.suggestions && msg.suggestions.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {msg.suggestions.map((sug) => (
+                            <button
+                              key={sug}
+                              onClick={() => onSend(sug)}
+                              className="rounded-full border border-[#FC8019]/40 bg-white px-3 py-1 text-[11px] font-bold text-[#FC8019] shadow-2xs transition hover:bg-[#FC8019] hover:text-white"
+                            >
+                              {sug}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
