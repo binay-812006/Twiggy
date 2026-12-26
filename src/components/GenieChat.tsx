@@ -10,13 +10,14 @@ import {
   ChevronRight,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck,
   Sparkles,
   RotateCcw,
   Clock,
   MapPin,
   AlertTriangle,
+  Bike,
 } from 'lucide-react';
+import { CUISINE_LIST, getDishImage } from '../utils/media';
 import type {
   ChatMessage,
   Order,
@@ -42,16 +43,15 @@ interface GenieChatProps {
 }
 
 const STARTER_PROMPTS = [
-  'Order something spicy under ₹300 that arrives in 30 minutes',
+  'Order something spicy under ₹300 that arrives in 30 mins',
   'Get me a light Jain lunch',
   'Kuch accha veg biryani dikhao under 350',
-  'Something nice',
   'Order 10 paneer biryanis for the office',
+  'Something nice',
   'Make it two',
 ];
 
 function formatMarkdownLite(text: string): React.ReactNode {
-  // Lightweight safe renderer for **bold**, *italic*, `code`, and bullet lists
   const lines = String(text || '').split('\n');
   return (
     <div className="space-y-1.5">
@@ -64,17 +64,15 @@ function formatMarkdownLite(text: string): React.ReactNode {
         const parts = clean.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, j) => {
           if (part.startsWith('**') && part.endsWith('**')) {
             return (
-              <strong key={j} className="font-semibold text-[#1C1917]">
+              <strong key={j} className="font-bold text-[#02060C]">
                 {part.slice(2, -2)}
               </strong>
             );
           }
-          if (part.startsWith('*') && part.endsWith('*')) {
-            return <em key={j}>{part.slice(1, -1)}</em>;
-          }
+          if (part.startsWith('*') && part.endsWith('*')) return <em key={j}>{part.slice(1, -1)}</em>;
           if (part.startsWith('`') && part.endsWith('`')) {
             return (
-              <code key={j} className="rounded bg-[#F1ECE4] px-1 py-0.5 font-mono text-[11px] text-[#C2410C]">
+              <code key={j} className="rounded bg-[#FFF2E8] px-1 py-0.5 font-mono text-[11px] text-[#FC8019]">
                 {part.slice(1, -1)}
               </code>
             );
@@ -84,10 +82,7 @@ function formatMarkdownLite(text: string): React.ReactNode {
 
         if (isQuote) {
           return (
-            <div
-              key={i}
-              className="rounded-lg border-l-2 border-emerald-600 bg-emerald-50/70 px-3 py-1.5 text-xs text-emerald-950"
-            >
+            <div key={i} className="rounded-lg border-l-3 border-[#1BA672] bg-[#E8F7F2] px-3 py-1.5 text-xs text-[#0F5132]">
               {parts}
             </div>
           );
@@ -95,7 +90,7 @@ function formatMarkdownLite(text: string): React.ReactNode {
         if (isBullet) {
           return (
             <div key={i} className="flex items-start gap-2 pl-1">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8590C]" />
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FC8019]" />
               <span>{parts}</span>
             </div>
           );
@@ -109,48 +104,41 @@ function formatMarkdownLite(text: string): React.ReactNode {
 const ToolTraceBlock: React.FC<{ calls: ToolCallTrace[] }> = ({ calls }) => {
   const [open, setOpen] = useState(false);
   if (!calls || calls.length === 0) return null;
-
   return (
-    <div className="mb-2 rounded-xl border border-[#E8E1D7] bg-[#FAF8F5] text-xs">
+    <div className="mb-2 rounded-xl border border-[#E2E2E7] bg-[#F9F9FC] text-xs">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-3 py-2 text-left text-[11px] font-medium text-[#57534E] hover:text-[#1C1917]"
+        className="flex w-full items-center justify-between px-3 py-2 text-left text-[11px] font-semibold text-[#686B78] hover:text-[#02060C]"
       >
-        <span className="flex items-center gap-1.5">
-          <Wrench className="h-3 w-3 text-[#E8590C]" />
-          <span>
+        <span className="flex items-center gap-1.5 truncate">
+          <Wrench className="h-3 w-3 shrink-0 text-[#FC8019]" />
+          <span className="truncate">
             {calls.length} tool call{calls.length > 1 ? 's' : ''}:{' '}
-            <span className="font-mono text-[10px] text-[#78716C]">
-              {calls.map((c) => c.name).join(' → ')}
-            </span>
+            <span className="font-mono text-[10px]">{calls.map((c) => c.name).join(' → ')}</span>
           </span>
         </span>
-        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
       </button>
       {open && (
-        <div className="space-y-1.5 border-t border-[#EAE3D8] px-3 py-2">
+        <div className="space-y-1.5 border-t border-[#E2E2E7] px-3 py-2">
           {calls.map((tc, idx) => (
-            <div key={tc.id || idx} className="rounded-lg bg-white p-2 font-mono text-[11px] shadow-xs">
+            <div key={tc.id || idx} className="rounded-lg bg-white p-2 font-mono text-[11px] shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-semibold text-[#1C1917]">
+                <span className="flex items-center gap-1.5 font-bold text-[#02060C]">
                   {tc.ok === false ? (
                     <AlertCircle className="h-3.5 w-3.5 text-red-600" />
                   ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#1BA672]" />
                   )}
                   {tc.name}
                 </span>
-                {tc.durationMs !== undefined && (
-                  <span className="text-[10px] text-[#A8A29E]">{tc.durationMs}ms</span>
-                )}
+                {tc.durationMs !== undefined && <span className="text-[10px] text-[#93959F]">{tc.durationMs}ms</span>}
               </div>
               {Object.keys(tc.args || {}).length > 0 && (
-                <div className="mt-1 truncate text-[10px] text-[#78716C]">
-                  args: {JSON.stringify(tc.args)}
-                </div>
+                <div className="mt-1 truncate text-[10px] text-[#686B78]">args: {JSON.stringify(tc.args)}</div>
               )}
               {tc.summary && (
-                <div className={`mt-1 text-[10px] ${tc.ok === false ? 'text-red-700' : 'text-emerald-700'}`}>
+                <div className={`mt-1 text-[10px] ${tc.ok === false ? 'text-red-700' : 'text-[#1BA672]'}`}>
                   → {tc.summary}
                 </div>
               )}
@@ -162,91 +150,63 @@ const ToolTraceBlock: React.FC<{ calls: ToolCallTrace[] }> = ({ calls }) => {
   );
 };
 
-const InlinePreviewCard: React.FC<{
-  preview: OrderPreview;
-  onConfirm: () => void;
-}> = ({ preview, onConfirm }) => (
-  <div className="mt-3 overflow-hidden rounded-xl border border-[#E8E1D7] bg-white shadow-xs">
-    <div className="flex items-center justify-between border-b border-[#EFEAE2] bg-[#FFF4ED] px-3.5 py-2">
-      <span className="text-xs font-bold text-[#9A3412]">Order Preview · {preview.restaurant_name}</span>
-      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#E8590C]">
-        <Clock className="h-3 w-3" /> {preview.eta_minutes} min
-      </span>
-    </div>
-    <div className="space-y-1.5 px-3.5 py-2.5 text-xs">
-      {preview.items.map((it) => (
-        <div key={it.dishId} className="flex justify-between text-[#44403C]">
-          <span>
-            {it.qty}× {it.name}
-          </span>
-          <span className="font-medium">₹{it.price * it.qty}</span>
-        </div>
-      ))}
-      <div className="flex items-start gap-1.5 border-t border-[#F1ECE4] pt-2 text-[11px] text-[#78716C]">
-        <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-        <span>{preview.delivery_address}</span>
-      </div>
-      {preview.requires_high_value_confirm && (
-        <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-          Exceeds ₹2,000 — double confirmation required
-        </div>
-      )}
-      <div className="flex items-center justify-between border-t border-[#F1ECE4] pt-2">
-        <div>
-          <span className="text-sm font-bold text-[#1C1917]">₹{preview.total}</span>
-          <span className="ml-1.5 text-[10px] text-[#78716C]">incl. tax & delivery</span>
-        </div>
-        <button
-          onClick={onConfirm}
-          className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
-        >
-          Yes, confirm
-        </button>
-      </div>
-    </div>
-  </div>
-);
-
-const LIVE_STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
-
-const LiveOrderBanner: React.FC<{ order: Order }> = ({ order }) => {
-  const stepIdx = LIVE_STEPS.indexOf(order.status);
+const InlinePreviewCard: React.FC<{ preview: OrderPreview; onConfirm: () => void }> = ({
+  preview,
+  onConfirm,
+}) => {
+  const thumb = preview.items[0] ? getDishImage(preview.items[0].name) : '/images/biryani.jpg';
   return (
-    <div className="mx-4 mt-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs sm:mx-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 font-semibold text-emerald-950">
-          <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse-dot" />
-          <span>
-            Live Order {order.orderId.slice(0, 12)} · {order.restaurantName}
-          </span>
+    <div className="mt-3 overflow-hidden rounded-2xl border border-[#E2E2E7] bg-white shadow-sm">
+      <div className="flex items-center gap-3 border-b border-[#F0F0F5] bg-[#FFF8F2] p-3">
+        <img src={thumb} alt={preview.restaurant_name} className="h-12 w-12 rounded-xl object-cover" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-extrabold text-[#02060C]">{preview.restaurant_name}</div>
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#686B78]">
+            <span className="inline-flex items-center gap-1 text-[#FC8019]">
+              <Clock className="h-3 w-3" /> {preview.eta_minutes} mins
+            </span>
+            <span>•</span>
+            <span>{preview.distance_km} km</span>
+          </div>
         </div>
-        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-          {order.status.replace(/_/g, ' ')}
-        </span>
       </div>
-      {order.status !== 'CANCELLED' && (
-        <div className="mt-2.5 flex items-center gap-1">
-          {LIVE_STEPS.map((st, idx) => (
-            <div
-              key={st}
-              className={`h-1.5 flex-1 rounded-full transition-all ${
-                idx <= stepIdx ? 'bg-emerald-600' : 'bg-emerald-200'
-              }`}
-              title={st}
-            />
-          ))}
+      <div className="space-y-1.5 p-3 text-xs">
+        {preview.items.map((it) => (
+          <div key={it.dishId} className="flex justify-between font-medium text-[#3D4152]">
+            <span>
+              {it.qty}× {it.name}
+            </span>
+            <span className="font-bold text-[#02060C]">₹{it.price * it.qty}</span>
+          </div>
+        ))}
+        <div className="flex items-start gap-1.5 border-t border-[#F0F0F5] pt-2 text-[11px] text-[#686B78]">
+          <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#FC8019]" />
+          <span>{preview.delivery_address}</span>
         </div>
-      )}
-      <p className="mt-1.5 text-[11px] text-emerald-800">
-        {order.statusLabel || order.status}{' '}
-        {order.remainingEtaMinutes && order.status !== 'DELIVERED' && order.status !== 'CANCELLED'
-          ? `· ETA ~${order.remainingEtaMinutes} min`
-          : ''}
-      </p>
+        {preview.requires_high_value_confirm && (
+          <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+            Exceeds ₹2,000 — second confirmation required
+          </div>
+        )}
+        <div className="flex items-center justify-between border-t border-[#F0F0F5] pt-2.5">
+          <div>
+            <span className="text-sm font-extrabold text-[#02060C]">₹{preview.total}</span>
+            <span className="ml-1.5 text-[10px] text-[#686B78]">to pay</span>
+          </div>
+          <button
+            onClick={onConfirm}
+            className="rounded-lg bg-[#60B246] px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white transition hover:bg-[#529B3B]"
+          >
+            Yes, place order
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
+
+const LIVE_STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 export const GenieChat: React.FC<GenieChatProps> = ({
   messages,
@@ -272,7 +232,6 @@ export const GenieChat: React.FC<GenieChatProps> = ({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, streamingText, liveToolCalls.length]);
 
-  // Optional speech synthesis for last assistant reply
   const lastAssistantIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!voiceOut || !('speechSynthesis' in window)) return;
@@ -334,112 +293,164 @@ export const GenieChat: React.FC<GenieChatProps> = ({
     rec.start();
   };
 
-  const getTimeGreeting = () => {
-    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-    const h = ist.getUTCHours();
-    if (h < 11) return 'Good morning';
-    if (h < 16) return 'Good afternoon';
-    if (h < 19) return 'Good evening';
-    return 'Late craving';
-  };
-
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
-      {/* Live order banner pushed directly into chat */}
-      {activeOrder && <LiveOrderBanner order={activeOrder} />}
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F5F5F9]">
+      {/* Live Swiggy-style Order Tracking Bar pushed into chat */}
+      {activeOrder && (
+        <div className="border-b border-[#E2E2E7] bg-[#02060C] px-4 py-3 text-white sm:px-6">
+          <div className="mx-auto max-w-2xl">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 font-bold">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FC8019]">
+                  <Bike className="h-4 w-4 text-white" />
+                </span>
+                <div>
+                  <div>{activeOrder.restaurantName}</div>
+                  <div className="text-[10px] font-normal text-white/70">
+                    {activeOrder.statusLabel || activeOrder.status}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="rounded-full bg-[#1BA672] px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
+                  {activeOrder.status.replace(/_/g, ' ')}
+                </span>
+                {activeOrder.remainingEtaMinutes &&
+                  activeOrder.status !== 'DELIVERED' &&
+                  activeOrder.status !== 'CANCELLED' && (
+                    <div className="mt-1 text-[11px] font-bold text-[#FC8019]">
+                      Arriving in {activeOrder.remainingEtaMinutes} mins
+                    </div>
+                  )}
+              </div>
+            </div>
+            {activeOrder.status !== 'CANCELLED' && (
+              <div className="mt-2.5 flex gap-1">
+                {LIVE_STEPS.map((st, idx) => (
+                  <div
+                    key={st}
+                    className={`h-1 flex-1 rounded-full ${
+                      idx <= LIVE_STEPS.indexOf(activeOrder.status) ? 'bg-[#1BA672]' : 'bg-white/20'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
-      {/* Chat scroll area */}
+      {/* Messages area */}
       <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
         {messages.length === 0 && !isStreaming ? (
-          <div className="mx-auto flex max-w-2xl flex-col items-center py-6 text-center sm:py-10">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E8590C] to-[#F76707] text-white shadow-md shadow-orange-200">
-              <Sparkles className="h-7 w-7" />
+          <div className="mx-auto max-w-2xl py-4">
+            <div className="rounded-3xl bg-white p-6 text-center shadow-[0_8px_28px_-14px_rgba(2,6,12,0.12)]">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FC8019] text-white shadow-md shadow-orange-200">
+                <Sparkles className="h-7 w-7" />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#02060C]">
+                Hey! I&apos;m Twiggy Genie
+              </h1>
+              <p className="mx-auto mt-1.5 max-w-md text-xs text-[#686B78] sm:text-sm">
+                Say what you want in English or Hinglish. I filter every item for your{' '}
+                <strong className="text-[#1BA672] capitalize">{profile?.diet || 'diet'}</strong> diet and
+                allergens — and always preview before ordering.
+              </p>
+
+              {memory?.hasHistory && memory.favoriteRestaurant && (
+                <button
+                  onClick={() => (isSignedIn ? onSend('Order my usual') : onSignInPrompt())}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#FC8019]/40 bg-[#FFF2E8] px-4 py-2 text-xs font-extrabold text-[#FC8019] transition hover:bg-[#FC8019] hover:text-white"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Your usual from {memory.favoriteRestaurant.restaurantName}?
+                </button>
+              )}
+
+              {/* Mini food craving avatars */}
+              <div className="no-scrollbar mt-5 flex justify-center gap-3 overflow-x-auto pb-1">
+                {CUISINE_LIST.slice(0, 6).map((c) => (
+                  <button
+                    key={c.name}
+                    onClick={() =>
+                      isSignedIn ? onSend(`Order something good in ${c.name}`) : onSignInPrompt()
+                    }
+                    className="group flex shrink-0 flex-col items-center gap-1"
+                  >
+                    <img
+                      src={c.image}
+                      alt={c.name}
+                      className="h-12 w-12 rounded-full object-cover ring-2 ring-[#F0F0F5] transition group-hover:ring-[#FC8019]"
+                    />
+                    <span className="text-[10px] font-bold text-[#686B78] group-hover:text-[#FC8019]">
+                      {c.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1917] sm:text-3xl">
-              {getTimeGreeting()}, what are we eating?
-            </h1>
-            <p className="mt-2 max-w-lg text-sm text-[#57534E]">
-              Order in English or Hinglish. Genie filters every dish against your{' '}
-              <span className="font-semibold text-[#15803D]">{profile?.diet || 'diet'}</span> profile and
-              allergens, never orders without your yes, and ignores hidden menu traps.
-            </p>
 
-            {/* Preference memory quick chip (G2) */}
-            {memory?.hasHistory && memory.favoriteRestaurant && (
-              <button
-                onClick={() => (isSignedIn ? onSend('Order my usual') : onSignInPrompt())}
-                className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#E8E1D7] bg-white px-4 py-2 text-xs font-semibold text-[#1C1917] shadow-xs transition hover:border-[#E8590C] hover:text-[#E8590C]"
-              >
-                <RotateCcw className="h-3.5 w-3.5 text-[#E8590C]" />
-                Your usual from {memory.favoriteRestaurant.restaurantName}?
-              </button>
-            )}
-
-            {/* Safety chips */}
-            <div className="mt-5 flex flex-wrap justify-center gap-2 text-[11px] font-medium text-[#57534E]">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 ring-1 ring-[#E8E1D7]">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" /> Allergen &amp; diet guarded
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 ring-1 ring-[#E8E1D7]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#E8590C]" /> Preview + confirm before ordering
-              </span>
-            </div>
-
-            {/* Prompt suggestions */}
-            <div className="mt-7 grid w-full grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {STARTER_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   onClick={() => (isSignedIn ? onSend(prompt) : onSignInPrompt())}
-                  className="group rounded-xl border border-[#E8E1D7] bg-white px-4 py-3 text-xs font-medium text-[#44403C] shadow-2xs transition hover:border-[#E8590C]/60 hover:bg-[#FFF4ED]/60"
+                  className="rounded-2xl border border-[#E2E2E7] bg-white px-4 py-3 text-left text-xs font-bold text-[#3D4152] shadow-2xs transition hover:border-[#FC8019] hover:text-[#FC8019]"
                 >
-                  <span className="group-hover:text-[#C2410C]">“{prompt}”</span>
+                  “{prompt}”
                 </button>
               ))}
             </div>
           </div>
         ) : (
-          <div className="mx-auto max-w-2xl space-y-5">
+          <div className="mx-auto max-w-2xl space-y-4">
             {messages.map((msg) => (
               <div
                 key={msg.id}
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.role === 'user' ? (
-                  <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#1C1917] px-4 py-2.5 text-sm text-white shadow-xs">
+                  <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#02060C] px-4 py-2.5 text-sm font-medium text-white shadow-xs">
                     {msg.content}
                   </div>
                 ) : (
-                  <div className="w-full max-w-[92%]">
-                    {msg.toolCalls && msg.toolCalls.length > 0 && (
-                      <ToolTraceBlock calls={msg.toolCalls} />
-                    )}
-                    <div className="rounded-2xl rounded-tl-sm border border-[#E8E1D7] bg-white px-4 py-3 text-sm leading-relaxed text-[#292524] shadow-2xs">
-                      {formatMarkdownLite(msg.content)}
-                      {msg.cartPreview && (
-                        <InlinePreviewCard
-                          preview={msg.cartPreview}
-                          onConfirm={() => onConfirmPreview(msg.cartPreview!)}
-                        />
+                  <div className="flex w-full max-w-[94%] items-start gap-2.5">
+                    <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FC8019] text-white shadow-xs">
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      {msg.toolCalls && msg.toolCalls.length > 0 && (
+                        <ToolTraceBlock calls={msg.toolCalls} />
                       )}
+                      <div className="rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-sm leading-relaxed text-[#282C3F] shadow-2xs">
+                        {formatMarkdownLite(msg.content)}
+                        {msg.cartPreview && (
+                          <InlinePreviewCard
+                            preview={msg.cartPreview}
+                            onConfirm={() => onConfirmPreview(msg.cartPreview!)}
+                          />
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
               </div>
             ))}
 
-            {/* Live streaming turn */}
             {isStreaming && (
-              <div className="flex justify-start">
-                <div className="w-full max-w-[92%]">
+              <div className="flex items-start gap-2.5">
+                <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FC8019] text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </div>
+                <div className="min-w-0 flex-1">
                   {liveToolCalls.length > 0 && <ToolTraceBlock calls={liveToolCalls} />}
-                  <div className="rounded-2xl rounded-tl-sm border border-[#E8E1D7] bg-white px-4 py-3 text-sm leading-relaxed text-[#292524] shadow-2xs">
+                  <div className="rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-sm text-[#282C3F] shadow-2xs">
                     {streamingText ? (
                       formatMarkdownLite(streamingText)
                     ) : (
-                      <div className="flex items-center gap-2 text-xs text-[#78716C]">
-                        <span className="h-2 w-2 rounded-full bg-[#E8590C] animate-pulse-dot" />
-                        <span>Checking menus &amp; safety rules…</span>
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#686B78]">
+                        <span className="h-2 w-2 rounded-full bg-[#FC8019] animate-pulse-dot" />
+                        <span>Finding safe delicious options…</span>
                       </div>
                     )}
                   </div>
@@ -452,17 +463,17 @@ export const GenieChat: React.FC<GenieChatProps> = ({
       </div>
 
       {/* Composer */}
-      <div className="border-t border-[#E8E1D7] bg-white px-4 py-3 sm:px-6">
+      <div className="border-t border-[#E2E2E7] bg-white px-4 py-3 sm:px-6">
         <div className="mx-auto max-w-2xl">
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleVoiceInput}
               title="Voice ordering (en-IN)"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                 listening
                   ? 'border-red-500 bg-red-50 text-red-600'
-                  : 'border-[#E8E1D7] bg-[#FAF8F5] text-[#57534E] hover:border-[#E8590C] hover:text-[#E8590C]'
+                  : 'border-[#E2E2E7] bg-[#F5F5F9] text-[#3D4152] hover:border-[#FC8019] hover:text-[#FC8019]'
               }`}
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -474,20 +485,20 @@ export const GenieChat: React.FC<GenieChatProps> = ({
               onChange={(e) => setInput(e.target.value)}
               placeholder={
                 isSignedIn
-                  ? 'Try: "spicy veg under 300 in 30 mins" or "make it two"'
-                  : 'Sign in with Google to start ordering with Genie…'
+                  ? 'Ask Genie: "spicy veg under 300 in 30 mins" or "make it two"'
+                  : 'Sign in with Google to order with Genie…'
               }
-              className="h-10 flex-1 rounded-xl border border-[#E8E1D7] bg-[#FAF8F5] px-4 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#E8590C] focus:bg-white focus:outline-none"
+              className="h-11 flex-1 rounded-xl border border-[#E2E2E7] bg-[#F5F5F9] px-4 text-sm text-[#02060C] placeholder:text-[#93959F] focus:border-[#FC8019] focus:bg-white focus:outline-none"
             />
 
             <button
               type="button"
               onClick={() => setVoiceOut((v) => !v)}
-              title={voiceOut ? 'Mute spoken replies' : 'Speak replies aloud'}
-              className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition sm:flex ${
+              title={voiceOut ? 'Mute voice replies' : 'Speak replies aloud'}
+              className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition sm:flex ${
                 voiceOut
-                  ? 'border-[#E8590C] bg-[#FFF4ED] text-[#E8590C]'
-                  : 'border-[#E8E1D7] bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917]'
+                  ? 'border-[#FC8019] bg-[#FFF2E8] text-[#FC8019]'
+                  : 'border-[#E2E2E7] bg-[#F5F5F9] text-[#3D4152]'
               }`}
             >
               {voiceOut ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -496,17 +507,17 @@ export const GenieChat: React.FC<GenieChatProps> = ({
             <button
               type="submit"
               disabled={isStreaming}
-              className="flex h-10 items-center gap-1.5 rounded-xl bg-[#E8590C] px-4 text-sm font-semibold text-white transition hover:bg-[#D9480F] disabled:opacity-50"
+              className="flex h-11 items-center gap-1.5 rounded-xl bg-[#FC8019] px-5 text-sm font-extrabold text-white transition hover:bg-[#E66D09] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">Send</span>
             </button>
           </form>
 
-          <div className="mt-2 flex items-center justify-between text-[11px] text-[#A8A29E]">
-            <span>English &amp; Hinglish supported · Live safety checks active</span>
+          <div className="mt-1.5 flex items-center justify-between text-[10px] font-medium text-[#93959F]">
+            <span>English &amp; Hinglish · Safety checks always active</span>
             {messages.length > 0 && (
-              <button onClick={onResetChat} className="hover:text-[#E8590C]">
+              <button onClick={onResetChat} className="font-bold hover:text-[#FC8019]">
                 Clear chat
               </button>
             )}

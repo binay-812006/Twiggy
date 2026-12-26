@@ -1,5 +1,6 @@
 import React from 'react';
-import { Clock, MapPin, XCircle, RotateCcw, Receipt } from 'lucide-react';
+import { Clock, MapPin, XCircle, RotateCcw, Receipt, CheckCircle2 } from 'lucide-react';
+import { getDishImage } from '../utils/media';
 import type { Order } from '../types';
 
 interface OrdersPanelProps {
@@ -20,28 +21,32 @@ export const OrdersPanel: React.FC<OrdersPanelProps> = ({
   onRefresh,
 }) => {
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+    <div className="flex-1 overflow-y-auto bg-[#F0F0F5] px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-5 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-extrabold text-[#1C1917]">Your Orders</h2>
-            <p className="text-xs text-[#78716C]">Live simulated lifecycle updates in real time</p>
+            <h2 className="text-2xl font-extrabold text-[#02060C]">Past Orders</h2>
+            <p className="text-xs text-[#686B78]">Live simulated updates pushed in real time</p>
           </div>
           <button
             onClick={onRefresh}
-            className="rounded-lg border border-[#E8E1D7] bg-white px-3 py-1.5 text-xs font-semibold text-[#57534E] hover:border-[#E8590C] hover:text-[#E8590C]"
+            className="rounded-lg border border-[#D4D5D9] bg-white px-3.5 py-2 text-xs font-bold text-[#3D4152] hover:border-[#FC8019] hover:text-[#FC8019]"
           >
             Refresh
           </button>
         </div>
 
         {loading ? (
-          <p className="py-12 text-center text-sm text-[#78716C]">Loading orders…</p>
+          <div className="space-y-4">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-44 animate-pulse rounded-2xl bg-white" />
+            ))}
+          </div>
         ) : orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E8E1D7] bg-white py-16 text-center">
-            <Receipt className="mb-3 h-10 w-10 text-[#D6CEC3]" />
-            <p className="text-sm font-semibold text-[#44403C]">No orders yet</p>
-            <p className="mt-1 text-xs text-[#78716C]">Place your first order via Genie or Browse.</p>
+          <div className="flex flex-col items-center justify-center rounded-2xl bg-white py-16 text-center shadow-2xs">
+            <Receipt className="mb-3 h-10 w-10 text-[#D4D5D9]" />
+            <p className="text-sm font-extrabold text-[#02060C]">No orders yet</p>
+            <p className="mt-1 text-xs text-[#686B78]">Place your first order via Menus or Genie AI.</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -49,78 +54,77 @@ export const OrdersPanel: React.FC<OrdersPanelProps> = ({
               const idx = STEPS.indexOf(ord.status);
               const isCancelled = ord.status === 'CANCELLED';
               const isDelivered = ord.status === 'DELIVERED';
+              const thumb = ord.items[0] ? getDishImage(ord.items[0].name) : '/images/biryani.jpg';
               return (
-                <div
-                  key={ord.orderId}
-                  className="rounded-2xl border border-[#E8E1D7] bg-white p-5 shadow-2xs"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-[#1C1917]">{ord.restaurantName}</h3>
-                        <code className="rounded bg-[#FAF8F5] px-1.5 py-0.5 font-mono text-[10px] text-[#78716C]">
-                          {ord.orderId}
-                        </code>
+                <div key={ord.orderId} className="rounded-2xl bg-white p-5 shadow-2xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3.5">
+                      <img
+                        src={thumb}
+                        alt={ord.restaurantName}
+                        className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                      />
+                      <div>
+                        <h3 className="text-base font-extrabold text-[#02060C]">
+                          {ord.restaurantName}
+                        </h3>
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-[#686B78]">
+                          <MapPin className="h-3 w-3 text-[#FC8019]" /> {ord.deliveryAddress}
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] text-[#93959F]">
+                          ORDER #{ord.orderId}
+                        </p>
                       </div>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-[#78716C]">
-                        <MapPin className="h-3 w-3" /> {ord.deliveryAddress}
-                      </p>
                     </div>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
-                        isCancelled
-                          ? 'bg-red-50 text-red-700'
-                          : isDelivered
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-[#FFF4ED] text-[#E8590C]'
-                      }`}
-                    >
-                      {ord.status.replace(/_/g, ' ')}
-                    </span>
+
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                      {isDelivered ? (
+                        <span className="inline-flex items-center gap-1 text-[#1BA672]">
+                          Delivered <CheckCircle2 className="h-4 w-4" />
+                        </span>
+                      ) : isCancelled ? (
+                        <span className="rounded-full bg-red-50 px-2.5 py-1 text-[11px] text-red-700">
+                          Cancelled
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[#FFF2E8] px-2.5 py-1 text-[11px] text-[#FC8019]">
+                          {ord.status.replace(/_/g, ' ')}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Stepper */}
                   {!isCancelled && (
-                    <div className="mt-4">
-                      <div className="flex gap-1.5">
-                        {STEPS.map((st, i) => (
-                          <div key={st} className="flex-1">
-                            <div
-                              className={`h-1.5 rounded-full ${
-                                i <= idx ? 'bg-emerald-600' : 'bg-[#EFEAE2]'
-                              }`}
-                            />
-                            <p
-                              className={`mt-1 text-[9px] font-semibold uppercase tracking-wide ${
-                                i <= idx ? 'text-emerald-800' : 'text-[#A8A29E]'
-                              }`}
-                            >
-                              {st.replace(/_/g, ' ')}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
+                    <div className="mt-4 flex gap-1.5">
+                      {STEPS.map((st, i) => (
+                        <div key={st} className="flex-1">
+                          <div
+                            className={`h-1.5 rounded-full ${
+                              i <= idx ? 'bg-[#1BA672]' : 'bg-[#F0F0F5]'
+                            }`}
+                          />
+                          <p
+                            className={`mt-1 text-[9px] font-bold uppercase tracking-wide ${
+                              i <= idx ? 'text-[#1BA672]' : 'text-[#93959F]'
+                            }`}
+                          >
+                            {st.replace(/_/g, ' ')}
+                          </p>
+                        </div>
+                      ))}
                     </div>
                   )}
 
-                  {/* Items */}
-                  <div className="mt-4 space-y-1 border-t border-[#F1ECE4] pt-3 text-xs text-[#44403C]">
-                    {ord.items.map((it) => (
-                      <div key={it.dishId} className="flex justify-between">
-                        <span>
-                          {it.qty}× {it.name}
-                        </span>
-                        <span className="font-medium">₹{it.price * it.qty}</span>
-                      </div>
-                    ))}
+                  <div className="mt-4 border-t border-dashed border-[#E2E2E7] pt-3 text-xs font-medium text-[#3D4152]">
+                    {ord.items.map((it) => `${it.name} × ${it.qty}`).join(', ')}
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1ECE4] pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="font-bold text-[#1C1917]">Total ₹{ord.total}</span>
+                      <span className="font-extrabold text-[#02060C]">Total Paid: ₹{ord.total}</span>
                       {!isCancelled && !isDelivered && ord.remainingEtaMinutes !== undefined && (
-                        <span className="inline-flex items-center gap-1 text-[#E8590C]">
-                          <Clock className="h-3.5 w-3.5" /> ~{ord.remainingEtaMinutes} min left
+                        <span className="inline-flex items-center gap-1 font-bold text-[#FC8019]">
+                          <Clock className="h-3.5 w-3.5" /> ~{ord.remainingEtaMinutes} mins left
                         </span>
                       )}
                     </div>
@@ -128,14 +132,14 @@ export const OrdersPanel: React.FC<OrdersPanelProps> = ({
                       {ord.canCancel && (
                         <button
                           onClick={() => onCancel(ord.orderId)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3.5 py-2 text-xs font-extrabold uppercase text-red-700 hover:bg-red-50"
                         >
                           <XCircle className="h-3.5 w-3.5" /> Cancel
                         </button>
                       )}
                       <button
                         onClick={() => onReorder(ord)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#1C1917] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#E8590C]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#FC8019] px-4 py-2 text-xs font-extrabold uppercase text-white transition hover:bg-[#E66D09]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" /> Reorder
                       </button>

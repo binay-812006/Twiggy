@@ -9,6 +9,8 @@ import {
   User as UserIcon,
   ExternalLink,
   X,
+  MapPin,
+  ChevronDown,
 } from 'lucide-react';
 import {
   auth,
@@ -36,7 +38,7 @@ import type {
   UserProfile,
 } from './types';
 
-type Tab = 'chat' | 'browse' | 'orders';
+type Tab = 'browse' | 'chat' | 'orders';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -44,7 +46,8 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [showBrowserFallback, setShowBrowserFallback] = useState(false);
 
-  const [tab, setTab] = useState<Tab>('chat');
+  // Default to Swiggy-style restaurant storefront; Genie AI is 1 click or quick bar away!
+  const [tab, setTab] = useState<Tab>('browse');
   const [city, setCity] = useState('Bengaluru');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [memory, setMemory] = useState<PreferenceMemory | null>(null);
@@ -72,7 +75,6 @@ export default function App() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  // Detect ?group=CODE share link on load + normalize 127.0.0.1
   useEffect(() => {
     if (normalizeLocalhostForAuth()) return;
     const params = new URLSearchParams(window.location.search);
@@ -81,7 +83,6 @@ export default function App() {
     if (isEmbeddedPreview()) setShowBrowserFallback(true);
   }, []);
 
-  // Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setUser(fbUser);
@@ -168,6 +169,7 @@ export default function App() {
       await handleSignIn();
       return;
     }
+    setTab('chat');
     const optimisticUser: ChatMessage = {
       id: `local_${Date.now()}`,
       role: 'user',
@@ -271,7 +273,7 @@ export default function App() {
       setCart(res.cart);
       setPreview(null);
       setHighValueAck(false);
-      showToast(`Added ${dish.name} from ${restaurant.name}`);
+      showToast(`Added ${dish.name} to cart`);
     } catch (err) {
       const payload = (err as { payload?: { error?: string } }).payload;
       if (payload?.error === 'DIFFERENT_RESTAURANT') {
@@ -447,29 +449,55 @@ export default function App() {
   const itemCount = (cart?.items || []).reduce((s, i) => s + i.qty, 0);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#FAF8F5]">
-      {/* Top Bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#E8E1D7] bg-white px-4 sm:px-5">
-        <div className="flex items-center gap-3">
+    <div className="flex h-screen flex-col overflow-hidden bg-white">
+      {/* Authentic Swiggy-style Header */}
+      <header className="z-30 flex h-[68px] shrink-0 items-center justify-between bg-white px-4 shadow-[0_15px_40px_-20px_rgba(40,44,63,0.15)] sm:px-6">
+        <div className="flex items-center gap-4 sm:gap-7">
+          {/* Brand Logo */}
           <button
-            onClick={() => setTab('chat')}
-            className="flex items-center gap-2 text-left"
+            onClick={() => setTab('browse')}
+            className="flex items-center gap-2.5 text-left transition hover:scale-105"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#E8590C] to-[#F76707] text-white shadow-xs">
-              <Sparkles className="h-4 w-4" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FC8019] text-white shadow-sm">
+              <MapPin className="h-5 w-5 fill-current" />
             </div>
-            <div className="leading-tight">
-              <span className="font-display text-base font-extrabold tracking-tight text-[#1C1917]">
-                Twiggy <span className="text-[#E8590C]">Genie</span>
-              </span>
+            <div className="hidden leading-none sm:block">
+              <div className="font-display text-lg font-extrabold tracking-tight text-[#02060C]">
+                Twiggy
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#FC8019]">
+                with Genie
+              </div>
             </div>
           </button>
 
-          {/* Nav tabs */}
-          <nav className="ml-4 hidden items-center gap-1 sm:flex">
+          {/* Swiggy-style Location selector */}
+          <div className="relative flex items-center gap-1.5">
+            <select
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              aria-label="City"
+              className="appearance-none border-b-2 border-[#02060C] bg-transparent py-0.5 pr-5 text-sm font-extrabold text-[#02060C] focus:border-[#FC8019] focus:outline-none"
+            >
+              {['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none -ml-5 h-4 w-4 text-[#FC8019]" />
+            <span className="ml-2 hidden max-w-[160px] truncate text-xs text-[#686B78] xl:inline">
+              {profile?.address || 'Select delivery location'}
+            </span>
+          </div>
+        </div>
+
+        {/* Right Nav */}
+        <div className="flex items-center gap-2 sm:gap-5">
+          <nav className="hidden items-center gap-5 md:flex">
             {[
-              { id: 'chat' as Tab, label: 'Genie', icon: Sparkles },
-              { id: 'browse' as Tab, label: 'Menus', icon: Store },
+              { id: 'browse' as Tab, label: 'Restaurants', icon: Store },
+              { id: 'chat' as Tab, label: 'Genie AI', icon: Sparkles },
               { id: 'orders' as Tab, label: 'Orders', icon: Receipt },
             ].map((item) => {
               const Icon = item.icon;
@@ -481,71 +509,53 @@ export default function App() {
                     setTab(item.id);
                     if (item.id === 'orders') refreshOrders();
                   }}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-[#FFF4ED] text-[#E8590C]'
-                      : 'text-[#57534E] hover:bg-[#FAF8F5] hover:text-[#1C1917]'
+                  className={`flex items-center gap-1.5 text-sm font-bold transition ${
+                    active ? 'text-[#FC8019]' : 'text-[#3D4152] hover:text-[#FC8019]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-4 w-4" />
                   {item.label}
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {/* City selector */}
-          <select
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            aria-label="City"
-            className="hidden h-8 rounded-lg border border-[#E8E1D7] bg-[#FAF8F5] px-2.5 text-xs font-semibold text-[#44403C] focus:border-[#E8590C] focus:outline-none md:block"
-          >
-            {['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'].map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          {/* Safety profile badge / Sign in */}
           {authReady && user ? (
             <button
               onClick={() => setShowProfile(true)}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-[#E8E1D7] bg-white px-2.5 text-xs font-semibold text-[#1C1917] transition hover:border-[#E8590C]"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-[#E2E2E7] bg-white px-3 text-xs font-bold text-[#02060C] transition hover:border-[#FC8019] hover:text-[#FC8019]"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+              <ShieldCheck className="h-4 w-4 text-[#1BA672]" />
               <span className="hidden capitalize sm:inline">{profile?.diet || 'Profile'}</span>
-              <UserIcon className="h-3.5 w-3.5 text-[#78716C]" />
+              <UserIcon className="h-3.5 w-3.5 text-[#686B78]" />
             </button>
           ) : (
             <button
               onClick={handleSignIn}
-              className="flex h-8 items-center gap-1.5 rounded-lg bg-[#1C1917] px-3 text-xs font-semibold text-white transition hover:bg-[#E8590C]"
+              className="h-9 rounded-full bg-[#02060C] px-4 text-xs font-extrabold text-white transition hover:bg-[#FC8019]"
             >
-              Sign in with Google
+              Sign In
             </button>
           )}
 
-          {/* Mobile cart toggle */}
+          {/* Cart count trigger (mobile + visual indicator on desktop) */}
           <button
             onClick={() => setMobileCartOpen((v) => !v)}
-            className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E1D7] bg-white text-[#1C1917] lg:hidden"
+            className="flex h-9 items-center gap-1.5 text-sm font-bold text-[#3D4152] hover:text-[#FC8019] lg:hidden"
             aria-label="Toggle cart"
           >
-            <ShoppingBag className="h-4 w-4" />
-            {itemCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#E8590C] text-[10px] font-bold text-white">
-                {itemCount}
-              </span>
-            )}
+            <span className="relative">
+              <ShoppingBag className="h-5 w-5" />
+              {itemCount > 0 && (
+                <span className="absolute -right-2 -top-2 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#FC8019] text-[10px] font-extrabold text-white">
+                  {itemCount}
+                </span>
+              )}
+            </span>
           </button>
         </div>
       </header>
 
-      {/* Auth error banner */}
       {authError && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-800">
           <span>{authError}</span>
@@ -554,7 +564,7 @@ export default function App() {
               href={window.location.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold underline"
+              className="inline-flex items-center gap-1 font-bold underline"
             >
               Open in Browser to Sign In <ExternalLink className="h-3 w-3" />
             </a>
@@ -562,9 +572,20 @@ export default function App() {
         </div>
       )}
 
-      {/* Main content area */}
+      {/* Main Content + Sticky Cart */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {tab === 'browse' && (
+            <BrowsePanel
+              city={city}
+              profile={profile}
+              cart={cart}
+              onAddDish={handleAddDish}
+              onUpdateQty={handleUpdateQty}
+              onStartGroupOrder={handleStartGroupOrder}
+              onAskGenie={handleSendChat}
+            />
+          )}
           {tab === 'chat' && (
             <GenieChat
               messages={messages}
@@ -583,14 +604,6 @@ export default function App() {
               onSignInPrompt={handleSignIn}
             />
           )}
-          {tab === 'browse' && (
-            <BrowsePanel
-              city={city}
-              profile={profile}
-              onAddDish={handleAddDish}
-              onStartGroupOrder={handleStartGroupOrder}
-            />
-          )}
           {tab === 'orders' && (
             <OrdersPanel
               orders={orders}
@@ -602,7 +615,7 @@ export default function App() {
           )}
         </main>
 
-        {/* Desktop live cart */}
+        {/* Desktop Swiggy Cart */}
         <div className="hidden h-full lg:flex">
           <CartPanel
             cart={cart}
@@ -621,10 +634,10 @@ export default function App() {
       </div>
 
       {/* Mobile bottom nav */}
-      <nav className="flex h-12 shrink-0 items-center justify-around border-t border-[#E8E1D7] bg-white sm:hidden">
+      <nav className="flex h-13 shrink-0 items-center justify-around border-t border-[#E2E2E7] bg-white md:hidden">
         {[
-          { id: 'chat' as Tab, label: 'Genie', icon: Sparkles },
-          { id: 'browse' as Tab, label: 'Menus', icon: Store },
+          { id: 'browse' as Tab, label: 'Food', icon: Store },
+          { id: 'chat' as Tab, label: 'Genie AI', icon: Sparkles },
           { id: 'orders' as Tab, label: 'Orders', icon: Receipt },
         ].map((item) => {
           const Icon = item.icon;
@@ -632,12 +645,15 @@ export default function App() {
           return (
             <button
               key={item.id}
-              onClick={() => setTab(item.id)}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold ${
-                active ? 'text-[#E8590C]' : 'text-[#78716C]'
+              onClick={() => {
+                setTab(item.id);
+                if (item.id === 'orders') refreshOrders();
+              }}
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold ${
+                active ? 'text-[#FC8019]' : 'text-[#686B78]'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4.5 w-4.5" />
               {item.label}
             </button>
           );
@@ -646,11 +662,11 @@ export default function App() {
 
       {/* Mobile Cart Drawer */}
       {mobileCartOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/40 lg:hidden">
-          <div className="relative flex h-full w-full max-w-xs flex-col bg-white shadow-xl">
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/45 lg:hidden">
+          <div className="relative flex h-full w-full max-w-xs flex-col bg-[#F0F0F5] shadow-2xl">
             <button
               onClick={() => setMobileCartOpen(false)}
-              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-[#78716C] hover:bg-[#FAF8F5]"
+              className="absolute right-2 top-2 z-10 rounded-full bg-white p-1.5 text-[#3D4152] shadow"
             >
               <X className="h-4 w-4" />
             </button>
@@ -674,7 +690,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Profile & MCP token modal */}
       {showProfile && profile && (
         <ProfileModal
           profile={profile}
@@ -687,7 +702,6 @@ export default function App() {
         />
       )}
 
-      {/* Group Order modal */}
       {groupCode && (
         <GroupOrderModal
           code={groupCode}
@@ -702,11 +716,10 @@ export default function App() {
         />
       )}
 
-      {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white shadow-lg sm:bottom-5 ${
-            toast.kind === 'error' ? 'bg-red-700' : 'bg-[#1C1917]'
+          className={`fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-lg sm:bottom-5 ${
+            toast.kind === 'error' ? 'bg-red-700' : 'bg-[#1BA672]'
           }`}
         >
           {toast.text}

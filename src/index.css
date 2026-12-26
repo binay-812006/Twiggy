@@ -4,17 +4,19 @@
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-saffron: #e8590c;
-  --color-saffron-dark: #c2410c;
-  --color-cream: #faf8f5;
-  --color-cardamom: #15803d;
+  --color-swiggy: #fc8019;
+  --color-swiggy-dark: #e66d09;
+  --color-swiggy-green: #1ba672;
+  --color-swiggy-cta: #60b246;
+  --color-ink: #02060c;
+  --color-muted: #686b78;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #faf8f5;
-    color: #1c1917;
+    background-color: #ffffff;
+    color: #02060c;
   }
 
   h1, h2, h3, h4 {
@@ -26,7 +28,14 @@
   }
 }
 
-/* Subtle custom scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -35,11 +44,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d6cec3;
+  background: #d4d5d9;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b8aea0;
+  background: #a9abb2;
 }
 
 @keyframes pulse-dot {
@@ -49,4 +58,8 @@
 
 .animate-pulse-dot {
   animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+.offer-scrim {
+  background: linear-gradient(180deg, rgba(27, 30, 36, 0) 45%, rgba(27, 30, 36, 0.92) 98%);
 }
