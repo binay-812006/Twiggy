@@ -352,9 +352,15 @@ export const GenieChat: React.FC<GenieChatProps> = ({
                 Hey! I&apos;m Twiggy Genie
               </h1>
               <p className="mx-auto mt-1.5 max-w-md text-xs text-[#686B78] sm:text-sm">
-                Say what you want in English or Hinglish. I filter every item for your{' '}
-                <strong className="text-[#1BA672] capitalize">{profile?.diet || 'diet'}</strong> diet and
-                allergens — and always preview before ordering.
+                Say what you want in English or Hinglish. I filter every item for{' '}
+                {profile?.diet ? (
+                  <>
+                    your <strong className="text-[#1BA672] capitalize">{profile.diet}</strong> diet
+                  </>
+                ) : (
+                  <strong className="text-[#1BA672]">your diet</strong>
+                )}{' '}
+                and allergens — and always preview before ordering.
               </p>
 
               {memory?.hasHistory && memory.favoriteRestaurant && (

@@ -80,6 +80,11 @@ export const BrowsePanel: React.FC<BrowsePanelProps> = ({
   const [menuVegOnly, setMenuVegOnly] = useState(false);
   const [genieInput, setGenieInput] = useState('');
   const stripRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0 });
+  }, [selected]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +131,7 @@ export const BrowsePanel: React.FC<BrowsePanelProps> = ({
     setMenuSearch('');
     setMenuVegOnly(false);
     setMenuLoading(true);
+    scrollContainerRef.current?.scrollTo({ top: 0 });
     apiFetch<{ restaurant: Restaurant; dishes: Dish[] }>(`/api/restaurants/${r.id}/menu`)
       .then((res) => {
         setSelected(res.restaurant);
@@ -156,7 +162,7 @@ export const BrowsePanel: React.FC<BrowsePanelProps> = ({
     const locality = getLocality(selected.id, selected.city);
 
     return (
-      <div className="flex-1 overflow-y-auto bg-white">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto bg-white">
         <div className="mx-auto max-w-[820px] px-4 py-5 sm:px-6">
           {/* Breadcrumb */}
           <div className="mb-4 flex items-center justify-between">
@@ -433,7 +439,7 @@ export const BrowsePanel: React.FC<BrowsePanelProps> = ({
   // Swiggy-style Home / Restaurants Feed
   // ============================================================
   return (
-    <div className="flex-1 overflow-y-auto bg-white">
+    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto bg-white">
       <div className="mx-auto max-w-[1040px] px-4 py-6 sm:px-8">
         {/* Genie AI Quick-Order Strip */}
         <div className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-r from-[#FC8019] via-[#FF8C2A] to-[#FF6B00] p-4 text-white shadow-[0_12px_28px_-14px_rgba(252,128,25,0.65)] sm:p-5">
