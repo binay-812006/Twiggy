@@ -11,6 +11,7 @@
     "seed": "node server/seed.js",
     "eval": "node scripts/eval.js",
     "test": "node scripts/test-guardrails.js",
+    "test:mcp": "node scripts/test-mcp-client.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

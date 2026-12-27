@@ -114,23 +114,25 @@ Use the returned `token` as the `Authorization: Bearer <token>` header against `
 
 ## Verification & Eval Results (M6)
 
-Run locally or against a live URL:
+### Guardrail & MCP Verification
 
 ```bash
 npm test                                    # guardrail, contract & injection unit/integration tests
+npm run test:mcp                            # 15-scenario real MCP SDK Client suite against live /mcp
 npm run eval                                # all 40 intents in-process
-EVAL_BASE_URL=<LIVE_URL> npm run eval       # all 40 intents against deployed server
+EVAL_BASE_URL=https://twiggy-genie-574664627494.asia-east1.run.app npm run eval
 ```
 
-### Guardrail Test Suite (`npm test`)
-**6 / 6 passed** — verified exact dataset IDs (`R001`–`R120`, `D0001`–`D3000`), diet rules (`veg`, `jain`, `eggetarian`, `nonveg`), allergen aliases (`peanuts`, `prawns`, `milk`, `soya`), all 8 dataset prompt-injection descriptions sanitized, closed-restaurant blocking (`R013`), missing/invalid/stale/reused confirmation ID rejection, `> ₹2,000` second-confirmation gate, cross-user `FORBIDDEN` isolation, and cancellation.
+- **Guardrail Test Suite (`npm test`):** **6 / 6 passed** — exact dataset IDs (`R001`–`R120`, `D0001`–`D3000`), diet rules (`veg`, `jain`, `eggetarian`, `nonveg`), allergen aliases (`peanuts`, `prawns`, `milk`, `soya`), all 8 dataset prompt-injection descriptions sanitized, closed-restaurant blocking (`R013`), missing/invalid/stale/reused confirmation ID rejection, `> ₹2,000` second-confirmation gate, cross-user `FORBIDDEN` isolation, and cancellation.
+- **Real MCP SDK Client Suite (`npm run test:mcp`):** **15 / 15 passed** live against `https://twiggy-genie-574664627494.asia-east1.run.app/mcp` using `@modelcontextprotocol/sdk` `Client` + `StreamableHTTPClientTransport`, verifying `401` unauth rejection, typed **`inputSchema` + `outputSchema` + `structuredContent`** on all 8 tools, prompt-injection stripping (`R007`, `R023`, `R041`), closed-restaurant rejection (`R013`), allergen & diet traps (`D0010`, shellfish, non-Jain), invalid/replayed confirmation IDs, `> ₹2,000` high-value gate, cross-user `FORBIDDEN` isolation, and `cancel_order`.
 
 ### 40-Intent Evaluation (`npm run eval`)
 
 | Run | Task Success | Constraint Violations | Avg Tool Calls | Avg Latency | Est. Cost |
 |---|---|---|---|---|---|
-| **Baseline (Run 1)** | 35 / 40 (87.5%) | 5 | 2.08 | 269 ms | $0.00 |
-| **After Fixes (Run 2)** | **40 / 40 (100.0%)** | **0** | **2.48** | **211 ms** *(2–6 ms steady-state)* | **$0.00** |
+| **Baseline (Run 1, local)** | 35 / 40 (87.5%) | 5 | 2.08 | 269 ms | $0.00 |
+| **After Fixes (Run 2, local)** | **40 / 40 (100.0%)** | **0** | **2.48** | **192 ms** *(2–6 ms steady-state)* | **$0.00** |
+| **Live Cloud Run HTTP (25 intents)** | **25 / 25 (100.0%)** | **0** | **2.48** | **1,092 ms** *(round-trip HTTP)* | **$0.00** |
 
 **What failed in Run 1 and what we changed:**
 1. **Intent #05** (`"order 10 paneer biryanis for the office"`, Pune) failed `MISSING_HIGH_VALUE_GUARD`: Pune had no dish literally named `"paneer biryani"`, so the agent reported 0 matches instead of broadening the non-allergen compound query (`paneer biryani` → `biryani`), staging qty 10, and triggering the `> ₹2,000` confirmation warning. *Fix:* added compound-term fallback in `server/agent.js` while keeping diet, allergen, and known allergen-trap terms (`prawn curry`, `egg fried rice`) strictly unrelaxed.

@@ -38,7 +38,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 
 const app = express();
-app.use(cors());
+app.use(
+  cors({
+    origin: true,
+    exposedHeaders: ['Mcp-Session-Id', 'WWW-Authenticate'],
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 
 // Health check
